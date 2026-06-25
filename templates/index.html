@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Performance Predictor | ML PBL</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --accent:  #2980b9;
+      --success: #27ae60;
+      --warn:    #e67e22;
+      --danger:  #c0392b;
+    }
+    body { background: #f0f4f8; font-family: "Segoe UI", sans-serif; }
+
+    /* ── Navbar ── */
+    .navbar { background: var(--primary); }
+    .navbar-brand { font-weight: 700; letter-spacing: 0.5px; }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2980b9 100%);
+      color: #fff; padding: 56px 0 48px;
+    }
+    .hero h1 { font-weight: 800; }
+    .hero .badge-pill {
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+      color: #fff; border-radius: 50px; padding: 6px 16px; font-size: 0.88rem;
+    }
+
+    /* ── Cards ── */
+    .card { border: none; border-radius: 14px; box-shadow: 0 2px 14px rgba(0,0,0,0.08); }
+    .card-header { border-radius: 14px 14px 0 0 !important; background: #fff; border-bottom: 2px solid #e9ecef; font-weight: 600; }
+
+    /* ── Metric cards ── */
+    .metric-card { text-align: center; padding: 24px 12px; }
+    .metric-value { font-size: 2.2rem; font-weight: 800; color: var(--accent); }
+    .metric-label { color: #6c757d; font-size: 0.85rem; margin-top: 4px; }
+
+    /* ── Steps ── */
+    .step-badge {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--accent); color: #fff;
+      font-weight: 700; font-size: 1rem;
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-right: 10px; flex-shrink: 0;
+    }
+
+    /* ── Train button ── */
+    #train-btn { font-size: 1.05rem; padding: 12px 44px; border-radius: 50px; }
+
+    /* ── Model pills ── */
+    .nav-pills .nav-link { color: var(--primary); border-radius: 50px; }
+    .nav-pills .nav-link.active { background: var(--accent); }
+
+    /* ── Sliders ── */
+    .slider-label { font-size: 0.82rem; font-weight: 600; color: #495057; }
+    .slider-val { font-weight: 700; color: var(--accent); min-width: 64px; text-align: right; font-size: 0.82rem; }
+    .slider-desc { font-size: 0.75rem; color: #6c757d; min-height: 16px; }
+
+    /* ── Result badge ── */
+    .result-badge {
+      display: inline-block; font-size: 1.5rem; font-weight: 700;
+      padding: 10px 28px; border-radius: 50px; border: 3px solid;
+    }
+
+    /* ── Misc ── */
+    pre.report { font-size: 0.78rem; background: #f8f9fa; border-radius: 8px; padding: 14px; white-space: pre; }
+    .hidden { display: none !important; }
+    .section-title { font-weight: 700; color: var(--primary); }
+    .spinner-wrap { padding: 36px; text-align: center; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ NAVBAR ═══════════════════════════ -->
+<nav class="navbar navbar-dark">
+  <div class="container">
+    <span class="navbar-brand"><i class="bi bi-mortarboard-fill me-2"></i>Student Performance Predictor</span>
+    <span class="text-white-50 small d-none d-md-inline">ML Project-Based Learning · UCI Dataset</span>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════ HERO ══════════════════════════════ -->
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-8">
+        <h1 class="display-5 mb-3">Student Grade Classification</h1>
+        <p class="lead mb-4" style="opacity:.9;">
+          Predicts whether a student will score <strong>Low (0–9)</strong>,
+          <strong>Medium (10–14)</strong>, or <strong>High (15–20)</strong> in their
+          final exam using 15 features from the UCI Student Performance dataset.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <span class="badge-pill"><i class="bi bi-database me-1"></i>~1300 Records</span>
+          <span class="badge-pill"><i class="bi bi-list-check me-1"></i>15 Features</span>
+          <span class="badge-pill"><i class="bi bi-cpu me-1"></i>4 ML Models</span>
+          <span class="badge-pill"><i class="bi bi-diagram-3 me-1"></i>Cross-Validation</span>
+          <span class="badge-pill"><i class="bi bi-sliders me-1"></i>GridSearchCV Tuning</span>
+        </div>
+      </div>
+      <div class="col-lg-4 text-center d-none d-lg-block">
+        <i class="bi bi-bar-chart-line-fill" style="font-size:9rem;opacity:0.22;"></i>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container my-4">
+
+  <!-- ═══════════════ STEP 1 — TRAIN ═══════════════ -->
+  <div class="card mb-4">
+    <div class="card-body py-5 text-center">
+      <div class="d-flex align-items-center justify-content-center mb-3">
+        <span class="step-badge">1</span>
+        <h4 class="mb-0 section-title">Train All Models</h4>
+      </div>
+      <p class="text-muted mb-4" style="max-width:620px;margin:auto;">
+        Loads &amp; preprocesses the dataset, then trains four classifiers.
+        <br>
+        <strong>Decision Tree</strong> uses GridSearchCV · All models report 5-fold cross-validation accuracy.
+      </p>
+      <button id="train-btn" class="btn btn-primary" onclick="trainModels()">
+        <i class="bi bi-lightning-fill me-2"></i>Train All Models
+      </button>
+      <div id="train-spinner" class="spinner-wrap hidden">
+        <div class="spinner-border text-primary mb-3" style="width:3rem;height:3rem;"></div>
+        <p class="text-muted mb-0" id="train-status">Loading dataset &amp; training … this may take ~30 s</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ DATASET INFO ═══════════════ -->
+  <div id="dataset-info" class="hidden mb-4">
+    <div class="d-flex align-items-center mb-3">
+      <span class="step-badge" style="background:#6c757d;">i</span>
+      <h5 class="mb-0 section-title">Dataset Overview</h5>
+    </div>
+    <div class="row g-3" id="info-cards"></div>
+  </div>
+
+  <!-- ═══════════════ STEP 2 — RESULTS ═══════════════ -->
+  <div id="results-section" class="hidden">
+    <div class="d-flex align-items-center mb-3">
+      <span class="step-badge">2</span>
+      <h5 class="mb-0 section-title">Model Results &amp; Comparison</h5>
+    </div>
+
+    <!-- Comparison chart -->
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-trophy me-2 text-warning"></i>Performance Comparison (all models)</div>
+      <div class="card-body text-center">
+        <img id="comparison-plot" src="" class="img-fluid" style="max-height:420px;" alt="Comparison" />
+      </div>
+    </div>
+
+    <!-- Model detail tabs -->
+    <ul class="nav nav-pills mb-3 flex-wrap" id="model-tabs">
+      <li class="nav-item"><button class="nav-link active" data-model="logistic_regression"
+          onclick="showModel('logistic_regression',this)">Logistic Regression</button></li>
+      <li class="nav-item"><button class="nav-link" data-model="decision_tree"
+          onclick="showModel('decision_tree',this)">Decision Tree</button></li>
+      <li class="nav-item"><button class="nav-link" data-model="ann"
+          onclick="showModel('ann',this)">Neural Network</button></li>
+      <li class="nav-item"><button class="nav-link" data-model="random_forest"
+          onclick="showModel('random_forest',this)">Random Forest</button></li>
+    </ul>
+    <div id="model-detail"></div>
+
+    <!-- ANN loss curve -->
+    <div id="ann-loss-section" class="card mt-3 hidden">
+      <div class="card-header"><i class="bi bi-graph-down me-2 text-danger"></i>ANN Training Loss Curve</div>
+      <div class="card-body text-center">
+        <img id="ann-loss-plot" src="" class="img-fluid" style="max-height:360px;" alt="Loss Curve" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ STEP 3 — PREDICT ═══════════════ -->
+  <div id="predict-section" class="card mt-4 hidden">
+    <div class="card-header">
+      <div class="d-flex align-items-center">
+        <span class="step-badge" style="width:28px;height:28px;font-size:0.9rem;">3</span>
+        <span><i class="bi bi-search me-1"></i>Predict a Student's Performance</span>
+      </div>
+    </div>
+    <div class="card-body">
+
+      <!-- Model picker -->
+      <div class="row mb-4">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Model</label>
+          <select class="form-select" id="model-select">
+            <option value="random_forest">Random Forest (recommended)</option>
+            <option value="logistic_regression">Logistic Regression</option>
+            <option value="decision_tree">Decision Tree</option>
+            <option value="ann">Neural Network (ANN)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Feature sliders -->
+      <h6 class="fw-semibold mb-3 text-muted">Student Attributes</h6>
+      <div class="row g-3" id="feature-sliders"></div>
+
+      <div class="text-center mt-4">
+        <button class="btn btn-success px-5 py-2" onclick="makePrediction()">
+          <i class="bi bi-magic me-2"></i>Predict Performance
+        </button>
+      </div>
+
+      <!-- Prediction result -->
+      <div id="prediction-result" class="hidden mt-4">
+        <hr />
+        <div class="row align-items-center g-3">
+          <div class="col-md-6 text-center">
+            <p class="text-muted mb-1 fw-semibold">Predicted Category</p>
+            <div id="pred-label" class="result-badge mb-2"></div>
+            <p id="pred-desc" class="text-muted small mt-2"></p>
+          </div>
+          <div class="col-md-6 text-center">
+            <img id="prob-plot" src="" class="img-fluid" style="max-height:260px;" alt="Probability" />
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<footer class="text-center text-muted py-4 mt-3" style="border-top:1px solid #dee2e6;">
+  <small>ML Project-Based Learning &bull; UCI Student Performance Dataset &bull;
+    Flask + scikit-learn + Bootstrap 5</small>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Feature definitions  (order MUST match DEFAULT_FEATURES in data_loader.py)
+//   ["age","Medu","Fedu","traveltime","studytime","failures",
+//    "famrel","freetime","goout","Dalc","health","absences","G1","G2"]
+// ─────────────────────────────────────────────────────────────────────────────
+const FEATURE_ORDER = [
+  "age","Medu","Fedu","traveltime","studytime","failures",
+  "famrel","freetime","goout","Dalc","health","absences","G1","G2"
+];
+
+const FEATURES = [
+  { key:"age",       label:"Student Age",                min:15, max:22, def:17, unit:" yrs",
+    desc: v => `${v} years old` },
+  { key:"Medu",      label:"Mother's Education Level",   min:0,  max:4,  def:2,  unit:"",
+    desc: v => ["None","Primary (4th grade)","5th–9th grade","Secondary education","Higher education"][v] },
+  { key:"Fedu",      label:"Father's Education Level",   min:0,  max:4,  def:2,  unit:"",
+    desc: v => ["None","Primary (4th grade)","5th–9th grade","Secondary education","Higher education"][v] },
+  { key:"traveltime",label:"Travel Time to School",      min:1,  max:4,  def:1,  unit:"",
+    desc: v => ["","<15 min","15–30 min","30–60 min",">1 hour"][v] },
+  { key:"studytime", label:"Weekly Study Time",          min:1,  max:4,  def:2,  unit:"",
+    desc: v => ["","<2 hours","2–5 hours","5–10 hours",">10 hours"][v] },
+  { key:"failures",  label:"Past Class Failures",        min:0,  max:4,  def:0,  unit:" failures",
+    desc: v => v === 0 ? "No past failures" : `${v} past failure${v>1?"s":""}` },
+  { key:"famrel",    label:"Family Relationship Quality",min:1,  max:5,  def:3,  unit:"/5",
+    desc: v => ["","Very Bad","Bad","Average","Good","Excellent"][v] },
+  { key:"freetime",  label:"Free Time After School",     min:1,  max:5,  def:3,  unit:"/5",
+    desc: v => ["","Very Low","Low","Medium","High","Very High"][v] },
+  { key:"goout",     label:"Going Out with Friends",     min:1,  max:5,  def:2,  unit:"/5",
+    desc: v => ["","Very Low","Low","Medium","High","Very High"][v] },
+  { key:"Dalc",      label:"Workday Alcohol Consumption",min:1,  max:5,  def:1,  unit:"/5",
+    desc: v => ["","Very Low","Low","Medium","High","Very High"][v] },
+  { key:"health",    label:"Current Health Status",      min:1,  max:5,  def:3,  unit:"/5",
+    desc: v => ["","Very Bad","Bad","Average","Good","Very Good"][v] },
+  { key:"absences",  label:"School Absences",            min:0,  max:93, def:4,  unit:" days",
+    desc: v => `${v} day${v!==1?"s":""} absent` },
+  { key:"G1",        label:"First Period Grade",         min:0,  max:20, def:10, unit:"/20",
+    desc: v => `${v} out of 20` },
+  { key:"G2",        label:"Second Period Grade",        min:0,  max:20, def:11, unit:"/20",
+    desc: v => `${v} out of 20` },
+];
+
+let trainedResults = null;
+
+// ─── Build slider grid ────────────────────────────────────────────────────────
+(function initSliders() {
+  const container = document.getElementById("feature-sliders");
+  FEATURES.forEach(f => {
+    const initDesc = f.desc(f.def);
+    container.innerHTML += `
+      <div class="col-md-4 col-sm-6">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="slider-label">${f.label}</span>
+          <span class="slider-val" id="val-${f.key}">${f.def}${f.unit}</span>
+        </div>
+        <input type="range" class="form-range" id="slider-${f.key}"
+               min="${f.min}" max="${f.max}" value="${f.def}" step="1"
+               oninput="updateSlider('${f.key}')">
+        <div class="slider-desc" id="desc-${f.key}">${initDesc}</div>
+      </div>`;
+  });
+})();
+
+function updateSlider(key) {
+  const f   = FEATURES.find(x => x.key === key);
+  const val = parseInt(document.getElementById("slider-" + key).value);
+  document.getElementById("val-"  + key).textContent = val + f.unit;
+  document.getElementById("desc-" + key).textContent = f.desc(val);
+}
+
+// ─── Train ────────────────────────────────────────────────────────────────────
+async function trainModels() {
+  const btn = document.getElementById("train-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Training…';
+  document.getElementById("train-spinner").classList.remove("hidden");
+  document.getElementById("results-section").classList.add("hidden");
+  document.getElementById("predict-section").classList.add("hidden");
+  document.getElementById("dataset-info").classList.add("hidden");
+
+  try {
+    const resp = await fetch("/train", { method: "POST" });
+    if (!resp.ok) throw new Error("Server error " + resp.status);
+    const data = await resp.json();
+    trainedResults = data;
+
+    // Dataset info cards
+    const info = data.dataset_info;
+    const distStr = Object.entries(info.class_distribution)
+      .map(([k, v]) => `<span class="badge bg-secondary me-1">${k}: ${v}</span>`).join("");
+    document.getElementById("info-cards").innerHTML = `
+      <div class="col-6 col-md-3"><div class="card metric-card">
+        <div class="metric-value">${info.train_size}</div>
+        <div class="metric-label">Training Samples</div>
+      </div></div>
+      <div class="col-6 col-md-3"><div class="card metric-card">
+        <div class="metric-value">${info.test_size}</div>
+        <div class="metric-label">Test Samples</div>
+      </div></div>
+      <div class="col-6 col-md-3"><div class="card metric-card">
+        <div class="metric-value">${info.n_features}</div>
+        <div class="metric-label">Features Used</div>
+      </div></div>
+      <div class="col-6 col-md-3"><div class="card metric-card">
+        <div class="metric-value">3</div>
+        <div class="metric-label">Output Classes</div>
+      </div></div>
+      <div class="col-12"><div class="card p-3">
+        <small class="text-muted fw-semibold me-2">Class distribution (train):</small>${distStr}
+      </div></div>`;
+    document.getElementById("dataset-info").classList.remove("hidden");
+
+    // Comparison chart
+    document.getElementById("comparison-plot").src = "data:image/png;base64," + data.comparison_plot;
+    document.getElementById("results-section").classList.remove("hidden");
+
+    // ANN loss curve
+    if (data.ann_loss_plot) {
+      document.getElementById("ann-loss-plot").src = "data:image/png;base64," + data.ann_loss_plot;
+      document.getElementById("ann-loss-section").classList.remove("hidden");
+    }
+
+    // Show first model tab
+    const firstBtn = document.querySelector("#model-tabs .nav-link");
+    showModel("logistic_regression", firstBtn);
+
+    document.getElementById("predict-section").classList.remove("hidden");
+
+  } catch (e) {
+    alert("Training failed: " + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-lightning-fill me-2"></i>Train All Models';
+    document.getElementById("train-spinner").classList.add("hidden");
+  }
+}
+
+// ─── Show model detail tab ────────────────────────────────────────────────────
+function showModel(key, btn) {
+  if (!trainedResults) return;
+  document.querySelectorAll("#model-tabs .nav-link").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+
+  const r      = trainedResults.results[key];
+  const cmImg  = trainedResults.cm_plots[key];
+  const fiImg  = trainedResults.fi_plots ? trainedResults.fi_plots[key] : null;
+
+  const cvRow = r.cv_mean
+    ? `<tr><td class="text-muted">CV Accuracy (5-fold)</td>
+           <td class="fw-semibold">${pct(r.cv_mean)} <small class="text-muted">± ${pct(r.cv_std)}</small></td></tr>`
+    : "";
+
+  const extraRow = r.oob_score
+    ? `<tr><td class="text-muted">OOB Score</td><td class="fw-semibold">${pct(r.oob_score)}</td></tr>` : ""
+    + (r.best_C
+      ? `<tr><td class="text-muted">Best C (regularisation)</td><td class="fw-semibold">${r.best_C}</td></tr>` : "")
+    + (r.n_iterations
+      ? `<tr><td class="text-muted">ANN Iterations</td><td class="fw-semibold">${r.n_iterations}</td></tr>` : "");
+
+  const fiSection = fiImg
+    ? `<div class="col-lg-6">
+         <h6 class="fw-semibold mb-2">Feature Importance</h6>
+         <img src="data:image/png;base64,${fiImg}" class="img-fluid" alt="Feature Importance">
+       </div>` : "";
+
+  const cmCols = fiImg ? "col-lg-6" : "col-lg-7 offset-lg-1";
+
+  document.getElementById("model-detail").innerHTML = `
+    <div class="card mb-3">
+      <div class="card-header">${r.label}</div>
+      <div class="card-body">
+        <div class="row g-4">
+          <div class="col-lg-${fiImg ? "12 col-xl-4" : "5"}">
+            <h6 class="fw-semibold mb-2">Performance Metrics</h6>
+            <table class="table table-sm table-bordered">
+              <tbody>
+                <tr><td class="text-muted">Test Accuracy</td>   <td class="fw-semibold">${pct(r.accuracy)}</td></tr>
+                <tr><td class="text-muted">Precision (wt.)</td> <td class="fw-semibold">${pct(r.precision)}</td></tr>
+                <tr><td class="text-muted">Recall (wt.)</td>    <td class="fw-semibold">${pct(r.recall)}</td></tr>
+                <tr><td class="text-muted">F1-Score (wt.)</td>  <td class="fw-semibold">${pct(r.f1_score)}</td></tr>
+                ${cvRow}
+                ${extraRow}
+              </tbody>
+            </table>
+            <h6 class="fw-semibold mt-3 mb-1">Classification Report</h6>
+            <pre class="report">${r.classification_report}</pre>
+          </div>
+          <div class="${fiImg ? "col-lg-12 col-xl-4" : cmCols}">
+            <h6 class="fw-semibold mb-2">Confusion Matrix</h6>
+            <img src="data:image/png;base64,${cmImg}" class="img-fluid" alt="Confusion Matrix">
+          </div>
+          ${fiSection}
+        </div>
+      </div>
+    </div>`;
+}
+
+// ─── Predict ──────────────────────────────────────────────────────────────────
+async function makePrediction() {
+  const btn = event.currentTarget || document.querySelector("#predict-section .btn-success");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Predicting…';
+
+  const modelKey = document.getElementById("model-select").value;
+  const features = FEATURE_ORDER.map(key =>
+    parseFloat(document.getElementById("slider-" + key).value)
+  );
+
+  try {
+    const resp = await fetch("/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: modelKey, features }),
+    });
+    const data = await resp.json();
+
+    if (data.error) { alert(data.error); return; }
+
+    const palette = { 0: "#c0392b", 1: "#e67e22", 2: "#27ae60" };
+    const col = palette[data.prediction];
+
+    const lbl = document.getElementById("pred-label");
+    lbl.textContent = data.label;
+    lbl.style.color       = col;
+    lbl.style.borderColor = col;
+    lbl.style.background  = col + "18";
+
+    const descs = {
+      0: "The student is at risk of low performance. Early intervention is recommended.",
+      1: "The student is performing at an average level. Focused study time may help.",
+      2: "Excellent predicted performance! The student is on track to do very well."
+    };
+    document.getElementById("pred-desc").textContent = descs[data.prediction];
+    document.getElementById("prob-plot").src = "data:image/png;base64," + data.prob_plot;
+    document.getElementById("prediction-result").classList.remove("hidden");
+    document.getElementById("prediction-result").scrollIntoView({ behavior: "smooth" });
+
+  } catch (e) {
+    alert("Prediction failed: " + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-magic me-2"></i>Predict Performance';
+  }
+}
+
+// ─── Utility ──────────────────────────────────────────────────────────────────
+function pct(v) { return (v * 100).toFixed(2) + "%"; }
+</script>
+</body>
+</html>
