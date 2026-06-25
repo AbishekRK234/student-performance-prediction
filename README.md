@@ -1,3 +1,28 @@
+# Student Performance Prediction System
+
+A machine learning project that predicts student academic performance using **Logistic Regression, Decision Tree, Random Forest, and Artificial Neural Network (ANN)** models, served through a **Flask web application**.
+
+## Project Structure
+
+```
+student-performance-prediction/
+├── app.py                          # Flask web app (run this)
+├── data_loader.py                  # Data loading & preprocessing
+├── requirements.txt                # Python dependencies
+├── README.md                       # This file
+├── data/
+│   ├── student-mat.csv             # Mathematics dataset
+│   └── student-por.csv             # Portuguese dataset
+├── models/
+│   ├── __init__.py
+│   ├── logistic_regression_model.py
+│   ├── decision_tree_model.py
+│   ├── random_forest_model.py
+│   └── ann_model.py
+└── templates/
+    └── index.html                  # Web interface
+```
+
 ## Setup Instructions
 
 **Recommended Python Version:** 3.10 or 3.11
